@@ -76,7 +76,7 @@ The application does not claim to independently verify whether a student actuall
 - Git
 - GitHub
 - GitHub Pages
-- ChatGPT (OpenAI), used for development assistance, code generation, debugging guidance, and documentation.
+- ChatGPT (OpenAI), used for development ideas, code assistance, debugging guidance, and documentation.
 
 No JavaScript frameworks, external component libraries, backend services, or API keys are required.
 
@@ -103,6 +103,10 @@ StudySprint/
 ## Demonstration
 
 Use the fictional demo data button to explore the dashboard without entering real personal information.
+
+## Screenshots of the Project
+![alt text](image.png)
+![alt text](image-1.png)
 
 ## Future Improvements
 
