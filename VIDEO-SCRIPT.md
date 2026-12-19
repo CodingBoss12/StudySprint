@@ -1,39 +1,68 @@
-# StudySprint — 2 minute 45 second screen-recording script
 
-**Recording style:** Screen recording with voiceover only. No face camera is needed. Use the deployed site in a clean browser profile and load the clearly labelled fictional example data. Keep the whole video under 3 minutes.
+# StudySprint — Screening Round Video
 
-## 0:00–0:20 — Introduce the problem
+Target duration: 2 minutes 45 seconds
 
-“Many students already know they should study. The harder part is starting, staying with a task, and recovering when distractions happen. A normal study tracker can end up measuring what someone types in, rather than helping them begin.”
+Format: Screen recording with voiceover. No face required.
 
-## 0:20–0:45 — Explain the solution
+## 0:00–0:20 — Introduction
 
-“StudySprint is a distraction-aware study companion. Its main feature is a focus sprint timer. Students choose a subject and a sprint length, start working, and can pause or log an interruption without losing their progress. At the end, they record how confident they feel.”
+[Show the StudySprint homepage and logo.]
 
-## 0:45–1:45 — Demonstrate the six required features
+"Hello! My project is StudySprint, a distraction-aware study companion.
 
-1. **Add:** Start a short sprint and explain that completed timer sessions become records. Also show Add past session for a retrospective entry.
-2. **Saved history:** Show the newest-first history and refresh the page to demonstrate browser persistence.
-3. **Edit/delete:** Edit a sample record, then show the delete control. If deleting, use a sample record.
-4. **Filter:** Filter by subject and date range, then clear the filters.
-5. **Goal/dashboard:** Show the weekly goal, progress bar, subject chart, total time and weakest-confidence subject.
-6. **Smart alerts:** Show the remaining weekly target and a subject inactivity reminder. Explain that both recalculate when sessions change.
+Students often make study plans, but struggle to understand where their time actually goes, what subjects need attention, and what interrupts their focus.
 
-## 1:45–2:20 — Explain the distinctive idea and implementation
+StudySprint aims to make that process more measurable and useful."
 
-“The difference is that StudySprint is designed around starting and recovering, not just planning. It separates timer-recorded sessions from manual historical entries, and it labels fictional sample data clearly. It also does not claim that a timer can prove someone was paying attention. The app is built with HTML, CSS and vanilla JavaScript, and stores data locally in the browser.”
+## 0:20–0:45 — The Problem and Solution
 
-## 2:20–2:45 — What comes next
+[Scroll to the focus timer.]
 
-“Next, I would test the product with students to understand which distractions interrupt them most, then explore optional tools that help them reduce those interruptions while protecting privacy. The goal is not to make students feel guilty. It is to make the next useful action easier.”
+"Unlike a basic study tracker, StudySprint combines study logging with a focus timer and interruption tracking.
 
----
+Students can choose their subject and topic, customise their sprint duration, and record interruptions without feeling judged for them."
 
-## Recording checklist
+## 0:45–1:15 — Demonstrate the Six Mandatory Features
 
-- Record the screen only; face camera is optional and not needed.
-- Use fictional example data, not personal study records.
-- Show the live public URL in the browser.
-- Demonstrate all six required features within the video.
-- Keep the final video between 2 and 3 minutes.
-- Upload as an Unlisted YouTube video or Google Drive video with “Anyone with the link” viewing access.
+[Click Add Session.]
+
+"Students can manually record their study date, subject, topic, minutes, and confidence rating.
+
+Their records are saved locally in the browser and remain available after refreshing.
+
+They can edit or delete records, search their history, and filter it by subject or date."
+
+[Show the dashboard.]
+
+"The dashboard displays total study hours over the last seven days, a subject-wise chart, the weakest subject based on confidence ratings, and progress towards a custom weekly goal.
+
+Smart alerts also identify subjects that have not been studied recently and calculate the remaining time towards the weekly target."
+
+## 1:15–2:00 — Additional Features
+
+[Show the timer, exam countdown, and study coach.]
+
+"StudySprint also includes an examination countdown, study streak tracking, custom subjects and topics, and a data-driven study coach.
+
+The coach uses the student's own recorded information to suggest useful next steps.
+
+The application also includes fictional demonstration data so new users can explore its features immediately."
+
+## 2:00–2:30 — Technology and Problem Solving
+
+[Show your VS Code files and GitHub repository.]
+
+"I developed StudySprint using HTML, CSS, and JavaScript.
+
+I used browser localStorage to preserve records without requiring an account or backend server.
+
+One important challenge was making sure that editing or deleting a session updates the dashboard, chart, goal progress, and alerts consistently."
+
+## 2:30–2:45 — Conclusion
+
+[Return to the homepage.]
+
+"My goal was to create something more useful than another study-hours counter: a tool that helps students understand their habits and make better decisions.
+
+Thank you for watching!"
