@@ -121,11 +121,22 @@ function populateSubjects() {
   if (subjects.includes(previous)) filter.value = previous;
 }
 
+
 function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const d = parseDate(value);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10) === value;
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+
+  // Compare local calendar components.
+  // Do NOT use toISOString(): it can shift dates in IST.
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
 }
+
 
 function getWeekSessions() {
   const today = todayISO();
@@ -153,30 +164,36 @@ function averageConfidence(sessions) {
   return sessions.reduce((sum,s) => sum + Number(s.confidence),0)/sessions.length;
 }
 
+
 function getStreak() {
-  const days = [...new Set(data.sessions.map(s => s.date))].sort().reverse();
+  const today = todayISO();
+
+  const days = [...new Set(
+    data.sessions
+      .filter(s => isValidDate(s.date) && s.date <= today)
+      .map(s => s.date)
+  )].sort().reverse();
+
   if (!days.length) return 0;
 
-  const today = todayISO();
-  const start = days[0] === today ? today : null;
+  // Yesterday is allowed as the most recent study day.
+  if (dayDifference(today, days[0]) > 1) return 0;
 
-  // A streak remains current if the last study day was yesterday.
-  if (!start && dayDifference(today,days[0]) > 1) return 0;
-
-  let count = 0;
+  let streak = 0;
   let expected = parseDate(days[0]);
 
   for (const day of days) {
-    const d = parseDate(day);
-    if (Math.round((expected-d)/86400000) === 0) {
-      count++;
-      expected.setDate(expected.getDate()-1);
-    } else if (Math.round((expected-d)/86400000) > 0) {
-      break;
-    }
+    const current = parseDate(day);
+
+    if (current.getTime() !== expected.getTime()) break;
+
+    streak++;
+    expected.setDate(expected.getDate() - 1);
   }
-  return count;
+
+  return streak;
 }
+
 
 function renderDashboard() {
   const sessions = getWeekSessions();
@@ -210,11 +227,14 @@ function renderDashboard() {
     start.toLocaleDateString(undefined,{day:"numeric",month:"short"}) +
     " – " + now.toLocaleDateString(undefined,{day:"numeric",month:"short"});
 
-  const averages = {};
-  sessions.forEach(s => {
-    if (!averages[s.subject]) averages[s.subject] = [];
-    averages[s.subject].push(Number(s.confidence));
-  });
+  // Weakest subject is calculated using ALL recorded sessions,
+// not just the last seven days.
+const averages = {};
+
+data.sessions.forEach(s => {
+  if (!averages[s.subject]) averages[s.subject] = [];
+  averages[s.subject].push(Number(s.confidence));
+});
 
   const weakest = Object.entries(averages)
     .map(([subject,values]) => ({
@@ -235,82 +255,181 @@ function renderDashboard() {
   renderStreakAndInterruptions();
 }
 
+
+
 function renderChart(sessions) {
   const totals = {};
-  sessions.forEach(s => {
-    totals[s.subject] = (totals[s.subject] || 0) + Number(s.minutes);
+
+  sessions.forEach(session => {
+    const subject = session.subject;
+    totals[subject] =
+      (totals[subject] || 0) + Number(session.minutes);
   });
 
-  const entries = Object.entries(totals).sort((a,b)=>b[1]-a[1]);
-  const max = Math.max(1,...entries.map(e=>e[1]));
+  const entries = Object.entries(totals)
+    .sort((a, b) => b[1] - a[1]);
+
+  const container = $("subjectChart");
 
   if (!entries.length) {
-    $("subjectChart").innerHTML =
-      '<p class="muted">No study data yet. Add your first session!</p>';
+    container.innerHTML = `
+      <div class="chart-empty">
+        <strong>No recent study data</strong>
+        <p>Add a session or load fictional demo data
+        to see your subject breakdown.</p>
+      </div>
+    `;
     return;
   }
 
-  $("subjectChart").innerHTML = entries.map(([subject,minutes]) => `
-    <div class="bar-row">
-      <span class="bar-name" title="${escapeHTML(subject)}">${escapeHTML(subject)}</span>
-      <div class="bar-track">
-        <div class="bar-fill" style="width:${minutes/max*100}%"></div>
-      </div>
-      <span class="bar-value">${formatHours(minutes)}h</span>
-    </div>
-  `).join("");
-}
-
-function renderAlerts(sessions,total,remaining) {
-  const alerts = [];
-  const today = todayISO();
-
-  if (sessions.length === 0) {
-    alerts.push("No study sessions recorded in the last seven days. Start with a short session today.");
-  }
-
-  const studiedRecently = new Set(
-    data.sessions.filter(s =>
-      dayDifference(today,s.date) >= 0 &&
-      dayDifference(today,s.date) <= 2
-    ).map(s=>s.subject)
+  const maxMinutes = Math.max(...entries.map(e => e[1]));
+  const totalMinutes = entries.reduce(
+    (sum, entry) => sum + entry[1], 0
   );
 
-  const inactive = allSubjects().filter(s => !studiedRecently.has(s));
+  container.innerHTML = `
+    <div class="chart-summary">
+      <strong>${formatTime(totalMinutes)}</strong>
+      <span>total study time this week</span>
+    </div>
+
+    <div class="chart-axis">
+      <span>SUBJECT</span>
+      <span>STUDY TIME</span>
+    </div>
+
+    ${entries.map(([subject, minutes]) => {
+      const percent = Math.max(
+        2,
+        (minutes / maxMinutes) * 100
+      );
+
+      return `
+        <div class="bar-row">
+          <span class="bar-name"
+            title="${escapeHTML(subject)}">
+            ${escapeHTML(subject)}
+          </span>
+
+          <div class="bar-track">
+            <div
+              class="bar-fill"
+              style="width:${percent}%">
+            </div>
+          </div>
+
+          <span class="bar-value">
+            ${formatTime(minutes)}
+          </span>
+        </div>
+      `;
+    }).join("")}
+
+    <p class="chart-footer">
+      Based on ${sessions.length} sessions recorded
+      during the last seven days.
+    </p>
+  `;
+}
+
+
+
+
+function renderAlerts(sessions, total, remaining) {
+  const today = todayISO();
+  const alerts = [];
+
+  if (!Array.isArray(data.dismissedAlerts)) {
+    data.dismissedAlerts = [];
+  }
+
+  const lastStudied = {};
+
+  data.sessions.forEach(s => {
+    if (!isValidDate(s.date) || s.date > today) return;
+
+    if (
+      !lastStudied[s.subject] ||
+      s.date > lastStudied[s.subject]
+    ) {
+      lastStudied[s.subject] = s.date;
+    }
+  });
+
+  if (!sessions.length) {
+    alerts.push({
+      id: "no-weekly-sessions",
+      message: "No study sessions recorded in the last seven days. Start with a short session today."
+    });
+  }
+
+  const inactive = Object.entries(lastStudied)
+    .map(([subject, date]) => ({
+      subject,
+      date,
+      days: dayDifference(today, date)
+    }))
+    .filter(x => x.days >= 3)
+    .sort((a, b) => b.days - a.days);
 
   if (inactive.length) {
-    const subject = inactive.find(s => data.sessions.some(x=>x.subject===s)) || inactive[0];
-    const last = data.sessions
-      .filter(s=>s.subject===subject)
-      .sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const item = inactive[0];
 
-    if (!last) {
-      alerts.push(`You haven't logged ${subject} yet. Consider scheduling a first revision session.`);
-    } else {
-      const days = dayDifference(today,last.date);
-      alerts.push(`You haven't studied ${subject} for ${days} days. Time to revise it!`);
-    }
+    alerts.push({
+      id: `revision-${item.subject}-${item.date}`,
+      message: `You haven't studied ${item.subject} for ${item.days} days. Time to revise it!`
+    });
   }
 
   if (remaining > 0) {
-    alerts.push(`You're ${formatHours(remaining)} hours short of this week's target. You can still make progress.`);
+    alerts.push({
+      id: `goal-${remaining}`,
+      message: `You're ${formatHours(remaining)} hours short of this week's target.`
+    });
   } else {
-    alerts.push("You've reached your weekly study-hours target. Excellent progress!");
+    alerts.push({
+      id: "goal-achieved",
+      message: "You've reached your weekly study-hours target. Excellent progress!"
+    });
   }
 
   const upcoming = data.exams
-    .filter(e=>isValidDate(e.date) && dayDifference(e.date,today)>=0)
-    .sort((a,b)=>a.date.localeCompare(b.date))[0];
+    .filter(e =>
+      isValidDate(e.date) &&
+      dayDifference(e.date, today) >= 0
+    )
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
 
   if (upcoming) {
-    const days = dayDifference(upcoming.date,today);
-    alerts.push(`${upcoming.name} is ${days===0?"today":`in ${days} day${days===1?"":"s"}`}. Plan a little revision.`);
+    const days = dayDifference(upcoming.date, today);
+
+    alerts.push({
+      id: `exam-${upcoming.id}`,
+      message: `${upcoming.name} is ${days === 0 ? "today" : `in ${days} days`}. Plan a little revision.`
+    });
   }
 
-  $("alerts").innerHTML = alerts.map(message =>
-    `<div class="alert">${escapeHTML(message)}</div>`
-  ).join("");
+  const visible = alerts.filter(
+    alert => !data.dismissedAlerts.includes(alert.id)
+  );
+
+  $("alerts").innerHTML = visible.length
+    ? visible.map(alert => `
+        <div class="alert">
+          <span>${escapeHTML(alert.message)}</span>
+          <button
+            class="mini"
+            data-dismiss-alert="${escapeHTML(alert.id)}"
+            type="button"
+            aria-label="Dismiss reminder">
+            Done ✓
+          </button>
+        </div>
+      `).join("")
+    : '<p class="muted small">All caught up! Your current reminders have been cleared.</p>';
 }
+
+
 
 function renderHistory() {
   const subject = $("filterSubject").value;
@@ -351,56 +470,93 @@ function renderHistory() {
   `).join("");
 }
 
-function renderCoach(sessions,total,remaining) {
-  let suggestion = "";
+
+let coachSuggestionIndex = 0;
+
+
+function renderCoach(sessions, total, remaining) {
+  const suggestions = [];
 
   if (!data.sessions.length) {
-    suggestion = "Start with one manageable session. Choose a subject and spend 15 minutes on a single topic. Your dashboard will become more useful as you log sessions.";
-  } else if (remaining===0) {
-    suggestion = "You've reached your weekly target. If you choose to continue, focus on understanding rather than simply increasing your hours.";
+    suggestions.push(
+      "Start with one manageable 15-minute session. Choose a subject and focus on one topic."
+    );
   } else {
     const confidence = {};
-    sessions.forEach(s => {
-      if (!confidence[s.subject]) confidence[s.subject]=[];
+
+    data.sessions.forEach(s => {
+      if (!confidence[s.subject]) confidence[s.subject] = [];
       confidence[s.subject].push(Number(s.confidence));
     });
 
     const weakest = Object.entries(confidence)
-      .map(([name,values])=>({
+      .map(([name, values]) => ({
         name,
-        avg:values.reduce((a,b)=>a+b,0)/values.length
+        average: values.reduce((a,b) => a+b,0) / values.length
       }))
-      .sort((a,b)=>a.avg-b.avg)[0];
+      .sort((a,b) => a.average-b.average)[0];
 
-    if (weakest && weakest.avg<=3) {
-      suggestion = `Your lowest average confidence this week is in ${weakest.name} (${weakest.avg.toFixed(1)}/5). Consider a short revision session on a topic you find challenging, then reassess your understanding.`;
-    } else if (sessions.length<3) {
-      suggestion = "You have a small amount of recent data. Try recording a few more sessions this week so your subject breakdown and recommendations become more meaningful.";
+    if (weakest) {
+      suggestions.push(
+        `Your lowest-confidence subject is ${weakest.name}, averaging ${weakest.average.toFixed(1)}/5. Try revisiting one difficult topic.`
+      );
+    }
+
+    const subjectTotals = {};
+
+    sessions.forEach(s => {
+      subjectTotals[s.subject] =
+        (subjectTotals[s.subject] || 0) + Number(s.minutes);
+    });
+
+    const leastStudied = Object.entries(subjectTotals)
+      .sort((a,b) => a[1]-b[1])[0];
+
+    if (leastStudied) {
+      suggestions.push(
+        `${leastStudied[0]} has received the least attention this week. Consider giving it a short revision session.`
+      );
+    }
+
+    if (remaining > 0) {
+      suggestions.push(
+        `You've completed ${formatHours(total)} of your ${data.goal}-hour target. ${formatHours(remaining)} hours remain. Break that into manageable sessions.`
+      );
     } else {
-      suggestion = `You've studied ${formatHours(total)} hours in the last seven days. You're ${formatHours(remaining)} hours from your target. Consider splitting the remaining time into manageable sessions across the days available.`;
+      suggestions.push(
+        "Your weekly target is complete! Consider reviewing difficult topics instead of simply adding more hours."
+      );
+    }
+
+    if (sessions.length >= 3) {
+      suggestions.push(
+        `You've logged ${sessions.length} sessions in the last seven days. Review your confidence ratings to decide what deserves more attention.`
+      );
     }
   }
 
-  const subjects = Object.entries(
-    sessions.reduce((obj,s)=>{
-      obj[s.subject]=(obj[s.subject]||0)+s.minutes;
-      return obj;
-    },{})
-  ).sort((a,b)=>a[1]-b[1]);
+  const index = Number(data.coachRefreshIndex || 0);
+  const selected = suggestions[index % suggestions.length];
 
-  if (subjects.length>1 && !suggestion.includes("lowest average")) {
-    suggestion += ` Your least-studied subject this week is ${subjects[0][0]}.`;
-  }
-
-  $("coach").textContent = suggestion;
+  $("coach").textContent = selected;
 }
+
+
 
 function renderStreakAndInterruptions() {
   const today = todayISO();
-  const count = data.interruptions.filter(x=>x.date===today).length;
+
+  const count = data.interruptions.filter(
+    item => item.date === today
+  ).length;
+
   $("interruptions").textContent = count;
   $("todayInterruptions").textContent = count;
+
+  // Keep the weekly session count synchronised with the dashboard.
+  $("weekSessions").textContent = getWeekSessions().length;
 }
+
 
 function openEntry(session=null) {
   $("entryPanel").hidden = false;
@@ -536,23 +692,52 @@ function renderExams() {
     : '<p class="muted small">No exams added yet.</p>';
 }
 
+
 function addExam(event) {
   event.preventDefault();
-  const name=$("examName").value.trim();
-  const date=$("examDate").value;
 
-  if (!name || !isValidDate(date) || date<todayISO()) {
-    notify("Enter an exam name and a valid date today or later.");
+  const name = $("examName").value.trim();
+  const date = $("examDate").value;
+
+  if (!name) {
+    notify("Please enter an examination name.");
     return;
   }
 
-  data.exams.push({id:Date.now(),name,date});
+  if (!isValidDate(date) || date < todayISO()) {
+    notify("Please choose a valid date today or later.");
+    return;
+  }
+
+  const duplicate = data.exams.some(
+    exam =>
+      exam.name.toLowerCase() === name.toLowerCase() &&
+      exam.date === date
+  );
+
+  if (duplicate) {
+    notify("This examination has already been added.");
+    return;
+  }
+
+  data.exams.push({
+    id: Date.now(),
+    name,
+    date,
+    source: "Manual entry"
+  });
+
   save();
+
   $("examForm").reset();
+  $("examDate").min = todayISO();
+
   renderExams();
   renderDashboard();
-  notify("Exam added!");
+
+  notify("Examination added successfully!");
 }
+
 
 function refresh() {
   populateSubjects();
@@ -712,46 +897,182 @@ function resetSprintToFive() {
 
 /* FICTIONAL DEMO DATA */
 
-function loadDemo() {
-  if (data.sessions.length && !confirm("Replace your current sessions with fictional demo records?")) return;
 
-  const today=parseDate(todayISO());
-  const samples=[
-    ["Mathematics","Algebra",45,3,0],
-    ["Science","Physics",50,4,1],
-    ["English","Grammar",30,4,1],
-    ["Mathematics","Geometry",40,4,2],
-    ["Science","Chemistry",35,2,3],
-    ["Social Science","History",45,3,4],
-    ["Computer Science","Python",60,5,5],
-    ["Mathematics","Statistics",30,3,6],
-    ["Science","Biology",25,3,7]
+
+
+function loadDemo() {
+  const demoAlreadyLoaded = data.sessions.some(
+    s => s.source === "Fictional demo"
+  );
+
+  // Toggle demo mode OFF without destroying personal records.
+  if (demoAlreadyLoaded) {
+    data.sessions = data.sessions.filter(
+      s => s.source !== "Fictional demo"
+    );
+
+    data.interruptions = data.interruptions.filter(
+      x => x.source !== "Fictional demo"
+    );
+
+    data.exams = data.exams.filter(
+      x => x.source !== "Fictional demo"
+    );
+
+    if (data.demoPreviousGoal !== undefined) {
+      data.goal = data.demoPreviousGoal;
+      delete data.demoPreviousGoal;
+    }
+
+    data.dismissedAlerts = [];
+    data.coachRefreshIndex = 0;
+
+    save();
+    refresh();
+
+    $("demoButton").textContent = "Load demo data";
+    notify("Demo data cleared. Your own records are preserved.");
+    return;
+  }
+
+  const today = parseDate(todayISO());
+
+  const makeDate = offset => {
+    const date = new Date(today);
+    date.setDate(date.getDate() - offset);
+
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  };
+
+  // 32 fictional sessions distributed across 14 days.
+  // The first seven days contain 16 sessions totalling 600 minutes.
+  const samples = [
+    ["Mathematics", "Algebra", 45, 3, 0],
+    ["Science", "Physics", 50, 4, 1],
+    ["English", "Grammar", 35, 4, 0],
+    ["Mathematics", "Geometry", 40, 4, 1],
+    ["English", "Literature", 35, 3, 2],
+    ["Mathematics", "Statistics", 40, 3, 2],
+    ["Science", "Chemistry", 35, 2, 3],
+    ["Science", "Physics", 40, 3, 3],
+    ["Hindi", "व्याकरण", 25, 3, 3],
+    ["Mathematics", "Algebra", 40, 4, 4],
+    ["Computer Science", "Python", 35, 5, 4],
+    ["English", "Writing", 30, 4, 5],
+    ["Social Science", "Geography", 40, 3, 5],
+    ["Mathematics", "Geometry", 35, 3, 6],
+    ["Art & Design", "Drawing", 30, 5, 6],
+    ["Science", "Biology", 35, 3, 8],
+    ["Mathematics", "Algebra", 40, 3, 8],
+    ["English", "Reading", 30, 4, 8],
+    ["Computer Science", "Python", 45, 5, 9],
+    ["Hindi", "Literature", 25, 3, 9],
+    ["Mathematics", "Geometry", 40, 4, 10],
+    ["Social Science", "History", 45, 3, 10],
+    ["Robotics", "CAD", 30, 5, 10],
+    ["Science", "Physics", 50, 3, 11],
+    ["English", "Grammar", 35, 4, 11],
+    ["Mathematics", "Algebra", 45, 3, 12],
+    ["Art & Design", "Digital Art", 30, 5, 12],
+    ["Computer Science", "Algorithms", 40, 4, 12],
+    ["Science", "Chemistry", 35, 2, 13],
+    ["Social Science", "History", 40, 3, 13],
+    ["English", "Reading", 30, 4, 13],
+    ["Mathematics", "Statistics", 35, 3, 13]
   ];
 
-  data.sessions=samples.map((s,i)=>{
-    const d=new Date(today);
-    d.setDate(d.getDate()-s[4]);
-    const date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-    return {
-      id:Date.now()+i,
-      subject:s[0],
-      topic:s[1],
-      minutes:s[2],
-      confidence:s[3],
+  const startId = Date.now();
+
+  const demoSessions = samples.map((s, i) => ({
+    id: startId + i,
+    subject: s[0],
+    topic: s[1],
+    minutes: s[2],
+    confidence: s[3],
+    date: makeDate(s[4]),
+    source: "Fictional demo"
+  }));
+
+  // Preserve user-entered sessions.
+  data.sessions = data.sessions.filter(
+    s => s.source !== "Fictional demo"
+  );
+
+  data.sessions.push(...demoSessions);
+
+  // Preserve the original goal so demo mode can be reversed.
+  if (data.demoPreviousGoal === undefined) {
+    data.demoPreviousGoal = data.goal;
+  }
+
+  data.goal = 12;
+
+  // Fictional interruption records.
+  data.interruptions = data.interruptions.filter(
+    x => x.source !== "Fictional demo"
+  );
+
+  const interruptionDays = [0, 0, 1, 2, 3, 4, 5, 9, 11];
+
+  data.interruptions.push(
+    ...interruptionDays.map((offset, i) => ({
+      id: startId + 100 + i,
+      date: makeDate(offset),
+      source: "Fictional demo"
+    }))
+  );
+
+  // Three fictional upcoming examinations.
+  data.exams = data.exams.filter(
+    e => e.source !== "Fictional demo"
+  );
+
+  const examNames = [
+    "Mathematics Final Examination",
+    "Science Assessment",
+    "English Term Examination"
+  ];
+
+  [4, 11, 23].forEach((offset, i) => {
+    const examDate = new Date(today);
+    examDate.setDate(examDate.getDate() + offset);
+
+    const date = [
+      examDate.getFullYear(),
+      String(examDate.getMonth() + 1).padStart(2, "0"),
+      String(examDate.getDate()).padStart(2, "0")
+    ].join("-");
+
+    data.exams.push({
+      id: startId + 200 + i,
+      name: examNames[i],
       date,
-      source:"Fictional demo"
-    };
+      source: "Fictional demo"
+    });
   });
 
-  data.goal=10;
+  data.dismissedAlerts = [];
+  data.coachRefreshIndex = 0;
+
   save();
-  $("filterSubject").value="";
-  $("filterFrom").value="";
-  $("filterTo").value="";
-  $("search").value="";
+
+  $("filterSubject").value = "";
+  $("filterFrom").value = "";
+  $("filterTo").value = "";
+  $("search").value = "";
+
   refresh();
-  notify("Fictional demo data loaded.");
+
+  $("demoButton").textContent = "Reset demo data";
+
+  notify("Your complete fictional StudySprint profile is ready!");
 }
+
+
 
 /* EVENT LISTENERS */
 
@@ -771,6 +1092,23 @@ $("historyList").addEventListener("click",event=>{
     if (record) openEntry(record);
   }
   if (del) deleteEntry(del.dataset.delete);
+});
+
+$("alerts").addEventListener("click", event => {
+  const button = event.target.closest("[data-dismiss-alert]");
+
+  if (!button) return;
+
+  const id = button.dataset.dismissAlert;
+
+  if (!data.dismissedAlerts.includes(id)) {
+    data.dismissedAlerts.push(id);
+  }
+
+  save();
+  renderDashboard();
+
+  notify("Reminder marked as done!");
 });
 
 $("customSubjects").addEventListener("click",event=>{
@@ -827,11 +1165,22 @@ $("timerDuration").addEventListener("change",()=>{
 $("timerSubjectSelect").addEventListener("change",displayTimer);
 
 $("demoButton").addEventListener("click",loadDemo);
-$("refreshCoach").addEventListener("click",()=>{
-  const sessions=getWeekSessions();
-  const total=getTotalMinutes(sessions);
-  renderCoach(sessions,total,Math.max(0,data.goal*60-total));
-  notify("Your suggestions have been refreshed.");
+$("refreshCoach").addEventListener("click", () => {
+  const sessions = getWeekSessions();
+  const total = getTotalMinutes(sessions);
+
+  data.coachRefreshIndex =
+    Number(data.coachRefreshIndex || 0) + 1;
+
+  save();
+
+  renderCoach(
+    sessions,
+    total,
+    Math.max(0, data.goal * 60 - total)
+  );
+
+  notify("A new study recommendation is ready!");
 });
 
 function initialise() {
