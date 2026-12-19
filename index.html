@@ -1,138 +1,274 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0c0b">
-  <meta name="description" content="StudySprint helps you start focused study sessions, recover from distractions, and build honest study momentum.">
-  <title>StudySprint — Start moving.</title>
-  <link rel="icon" href="assets/studysprint-logo.webp" type="image/webp">
+  <meta name="theme-color" content="#0b0d0a">
+  <meta name="description" content="StudySprint — Less scrolling. More doing.">
+  <title>StudySprint</title>
+  <link rel="icon" href="assets/mark.webp">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#top" aria-label="StudySprint home">
-        <img src="assets/mark.webp" alt="StudySprint mark" class="brand-mark"><span class="brand-word">Study<span>Sprint</span></span>
-      </a>
-      <div class="top-actions">
-        <span class="today-label" id="todayLabel"></span>
-        <button class="icon-button" id="themeHint" type="button" aria-label="About StudySprint" title="About StudySprint">?</button>
+<header class="topbar">
+  <a class="brand" href="#">
+    <img src="assets/mark.webp" alt="">
+    Study<span>Sprint</span>
+  </a>
+  <nav>
+    <a href="#focus">Focus</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#history">History</a>
+    <a href="#tools">Tools</a>
+  </nav>
+  <span id="today" class="muted"></span>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">YOUR PERSONAL MOMENTUM SYSTEM</p>
+      <h1>Less scrolling.<br><span>More doing.</span></h1>
+      <p class="muted intro">
+        Stop relying on motivation. Start small, track honestly,
+        and turn your intentions into measurable progress.
+      </p>
+      <a class="button primary" href="#focus">Start a sprint ↗</a>
+      <button class="button secondary" id="demoButton">Load demo data</button>
+    </div>
+    <div class="panel streak-card">
+      <p class="eyebrow">YOUR STUDY STREAK</p>
+      <div class="streak-number"><span id="streak">0</span> days</div>
+      <p id="streakMessage" class="muted">Your next focused day starts whenever you do.</p>
+      <hr>
+      <div class="two-stats">
+        <div><strong id="weekSessions">0</strong><small>Sessions this week</small></div>
+        <div><strong id="todayInterruptions">0</strong><small>Interruptions today</small></div>
       </div>
-    </header>
+    </div>
+  </section>
 
-    <main id="top">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="live-dot"></span> YOUR PERSONAL MOMENTUM TRACKER</p>
-          <h1>Less scrolling.<br><span>More doing.</span></h1>
-          <p class="hero-sub">You don't need a perfect plan. You need a first five minutes. Start a sprint, catch distractions without guilt, and build momentum one session at a time.</p>
+  <section id="focus" class="section">
+    <div class="section-heading">
+      <div><p class="eyebrow">01 / GET STARTED</p><h2>Focus sprint</h2></div>
+      <span class="tag" id="timerStatus">READY</span>
+    </div>
+    <div class="focus-grid">
+      <div class="panel">
+        <div class="timer-circle">
+          <span id="timerLabel">YOUR NEXT SPRINT</span>
+          <strong id="timerDisplay">25:00</strong>
+          <small id="timerSubject">Choose a subject</small>
         </div>
-        <div class="hero-stats" aria-label="Your recent activity">
-          <div><strong id="streakValue">0</strong><span>day streak</span></div>
-          <div><strong id="weekSessions">0</strong><span>sprints this week</span></div>
-          <div><strong id="interruptionsValue">0</strong><span>interruptions logged</span></div>
+        <div class="form-grid">
+          <label>SUBJECT
+            <select id="timerSubjectSelect"></select>
+          </label>
+          <label>TOPIC
+            <input id="timerTopic" placeholder="e.g. Algebra">
+          </label>
         </div>
-      </section>
-
-      <section class="focus-layout" aria-label="Focus session">
-        <article class="panel focus-panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow">01 / GET INTO IT</p><h2>Focus sprint</h2></div>
-            <span class="status-pill" id="timerStatus">READY WHEN YOU ARE</span>
-          </div>
-          <div class="timer-area">
-            <div class="timer-ring" id="timerRing">
-              <div class="timer-inner">
-                <span class="timer-caption" id="timerCaption">YOUR NEXT SPRINT</span>
-                <strong id="timerDisplay">25:00</strong>
-                <span class="timer-sub" id="timerSub">25 minutes · no pressure</span>
-              </div>
-            </div>
-          </div>
-          <div class="timer-controls">
-            <div class="field sprint-subject"><label for="focusSubject">WHAT ARE YOU WORKING ON?</label><select id="focusSubject"><option value="Maths">Maths</option><option value="Science">Science</option><option value="English">English</option><option value="Social Science">Social Science</option><option value="Hindi">Hindi</option><option value="Data Science">Data Science</option><option value="Other">Other</option></select></div>
-            <div class="field duration-field"><label for="durationSelect">SPRINT LENGTH</label><select id="durationSelect"><option value="5">5 min</option><option value="15">15 min</option><option value="25" selected>25 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
-          </div>
-          <div class="button-row">
-            <button class="button button-primary" id="startPauseBtn" type="button"><span id="startPauseIcon">▶</span><span id="startPauseText">Start sprint</span></button>
-            <button class="button button-secondary" id="interruptBtn" type="button" disabled>＋ I got distracted</button>
-            <button class="button button-quiet" id="resetTimerBtn" type="button" disabled>Reset</button>
-          </div>
-          <p class="microcopy" id="timerMessage" aria-live="polite">A sprint is a commitment to begin, not a test of willpower.</p>
-        </article>
-
-        <aside class="panel side-panel">
-          <div class="panel-heading"><div><p class="eyebrow">02 / NO GUILT, JUST DATA</p><h2>Distraction check-in</h2></div><span class="spark">✳</span></div>
-          <p class="side-intro">Got pulled away? It happens. Log it, pause your sprint, and get back when you're ready. Your interruption count is information, not a grade.</p>
-          <div class="interrupt-count"><strong id="interruptionsToday">0</strong><span>interruptions today</span></div>
-          <div class="divider"></div>
-          <p class="mini-title">QUICK RESET</p>
-          <div class="reset-steps"><div><b>01</b><span>Put the distraction aside.</span></div><div><b>02</b><span>Choose the tiniest next action.</span></div><div><b>03</b><span>Resume for just five minutes.</span></div></div>
-          <button class="button button-outline" id="quickRestartBtn" type="button">Start a 5-minute reset <span>↗</span></button>
-        </aside>
-      </section>
-
-      <section class="dashboard-section">
-        <div class="section-title"><div><p class="eyebrow">03 / THE BIG PICTURE</p><h2>Your momentum</h2></div><span class="muted" id="weekRange"></span></div>
-        <div class="metric-grid">
-          <article class="panel metric"><span class="metric-label">FOCUS TIME · LAST 7 DAYS</span><strong id="totalTime">0h 00m</strong><span class="metric-note">Timer-recorded + manual entries</span></article>
-          <article class="panel metric"><span class="metric-label">WEEKLY TARGET</span><strong id="goalMetric">0%</strong><span class="metric-note" id="goalMetricNote">0h of 10h</span></article>
-          <article class="panel metric"><span class="metric-label">FOCUS SESSIONS</span><strong id="focusMetric">0</strong><span class="metric-note">Completed in the last 7 days</span></article>
-          <article class="panel metric"><span class="metric-label">LOWEST CONFIDENCE</span><strong class="metric-subject" id="weakestSubject">—</strong><span class="metric-note" id="weakestNote">Log confidence to find a focus area</span></article>
+        <label class="field">SPRINT LENGTH
+          <select id="timerDuration">
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="25" selected>25 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="custom">Custom duration</option>
+          </select>
+        </label>
+        <input id="customDuration" type="number" min="1" max="180"
+          placeholder="Custom minutes" hidden>
+        <div class="button-row">
+          <button class="button primary" id="startTimer">▶ Start</button>
+          <button class="button secondary" id="pauseTimer" disabled>Pause</button>
+          <button class="button secondary" id="resetTimer">Reset</button>
         </div>
+        <button class="button warning full" id="distractionButton" disabled>
+          I got distracted
+        </button>
+        <p class="muted small" id="timerMessage">
+          A sprint is a commitment to begin, not a test of willpower.
+        </p>
+      </div>
 
-        <div class="insights-grid">
-          <article class="panel chart-panel">
-            <div class="panel-heading"><div><p class="eyebrow">SUBJECT BREAKDOWN</p><h3>Where your time went</h3></div><span class="chart-period">LAST 7 DAYS</span></div>
-            <div id="subjectChart" class="subject-chart"><p class="empty-note">Your subject breakdown will appear after your first session.</p></div>
-          </article>
-          <article class="panel goal-panel">
-            <div class="panel-heading"><div><p class="eyebrow">SMALL STEPS ADD UP</p><h3>Weekly target</h3></div><button class="text-button" id="editGoalBtn" type="button">Edit goal ↗</button></div>
-            <div class="goal-number"><strong id="goalHours">0.0h</strong><span id="goalTarget">of 10h</span></div>
-            <div class="progress-track" role="progressbar" aria-label="Weekly study goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalProgress"><div class="progress-fill" id="goalBar"></div></div>
-            <div class="goal-foot"><span id="goalPercent">0% complete</span><span id="goalRemaining">10h to go</span></div>
-            <div class="goal-message" id="goalMessage">Pick a target that challenges you without burning you out.</div>
-          </article>
+      <div class="panel">
+        <p class="eyebrow">NO GUILT. JUST DATA.</p>
+        <h3>Distraction check-in</h3>
+        <p class="muted">
+          Got pulled away? Record it. Your timer pauses automatically.
+          Notice your patterns without judging yourself.
+        </p>
+        <div class="large-number" id="interruptions">0</div>
+        <p class="muted">Interruptions today</p>
+        <hr>
+        <h3>Quick reset</h3>
+        <ol class="muted">
+          <li>Put the distraction aside.</li>
+          <li>Choose one tiny next action.</li>
+          <li>Try five focused minutes.</li>
+        </ol>
+        <button class="button secondary full" id="resetSprint">
+          Start a 5-minute reset ↗
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="dashboard" class="section">
+    <div class="section-heading">
+      <div><p class="eyebrow">02 / THE BIG PICTURE</p><h2>Your dashboard</h2></div>
+      <span class="muted small" id="dateRange"></span>
+    </div>
+    <div class="metrics">
+      <article class="panel">
+        <small>STUDY TIME · LAST 7 DAYS</small>
+        <strong id="totalHours">0h 00m</strong>
+      </article>
+      <article class="panel">
+        <small>WEEKLY TARGET</small>
+        <strong id="targetPercent">0%</strong>
+        <small id="targetDetail">0 of 10 hours</small>
+      </article>
+      <article class="panel">
+        <small>COMPLETED SESSIONS</small>
+        <strong id="sessionTotal">0</strong>
+      </article>
+      <article class="panel">
+        <small>WEAKEST SUBJECT</small>
+        <strong class="weak" id="weakestSubject">—</strong>
+        <small id="weakestDetail">Based on average confidence</small>
+      </article>
+    </div>
+
+    <div class="dashboard-grid">
+      <article class="panel">
+        <p class="eyebrow">SUBJECT BREAKDOWN</p>
+        <h3>Study time per subject</h3>
+        <div id="subjectChart" class="chart">
+          <p class="muted">Your chart will appear here after your first session.</p>
         </div>
+      </article>
+      <article class="panel">
+        <p class="eyebrow">YOUR WEEKLY GOAL</p>
+        <h3>Progress, not perfection.</h3>
+        <div class="goal-numbers">
+          <strong id="goalHours">0h</strong>
+          <span id="goalTargetLabel">of 10h</span>
+        </div>
+        <div class="progress"><div id="goalBar"></div></div>
+        <div class="goal-bottom">
+          <span id="goalProgressText">0% completed</span>
+          <span id="goalRemaining">10h remaining</span>
+        </div>
+        <button class="button secondary full" id="editGoal">Change weekly goal</button>
+      </article>
+    </div>
+  </section>
 
-        <article class="panel alerts-panel">
-          <div class="panel-heading"><div><p class="eyebrow">04 / USEFUL, NOT JUDGMENTAL</p><h3>Your next nudge</h3></div><span class="status-pill">LIVE INSIGHTS</span></div>
-          <div id="smartAlerts" class="alerts-list"><p class="empty-note">Your reminders will adapt as you log sessions.</p></div>
-        </article>
-      </section>
+  <section class="section panel">
+    <p class="eyebrow">03 / SMART ALERTS</p>
+    <h2>Your next nudge</h2>
+    <div id="alerts" class="alert-list"></div>
+  </section>
 
-      <section class="records-section">
-        <div class="section-title"><div><p class="eyebrow">05 / YOUR RECORD</p><h2>Session history</h2><p class="section-description">Timer sessions and manual entries, clearly labelled. You can correct anything here.</p></div><div class="record-actions"><button class="button button-quiet" id="demoDataBtn" type="button">Load example data</button><button class="button button-secondary" id="manualEntryBtn" type="button">＋ Add past session</button></div></div>
-        <article class="panel history-panel">
-          <div class="filter-row">
-            <div class="field"><label for="filterSubject">SUBJECT</label><select id="filterSubject"><option value="">All subjects</option><option>Maths</option><option>Science</option><option>English</option><option>Social Science</option><option>Hindi</option><option>Data Science</option><option>Other</option></select></div>
-            <div class="field"><label for="fromDate">FROM</label><input id="fromDate" type="date"></div>
-            <div class="field"><label for="toDate">TO</label><input id="toDate" type="date"></div>
-            <button class="button button-quiet clear-button" id="clearFiltersBtn" type="button">Clear filters</button>
-          </div>
-          <div class="history-list" id="historyList"><div class="empty-state"><span>↗</span><h3>No sessions yet</h3><p>Your first sprint goes here. Start small.</p></div></div>
-        </article>
-      </section>
+  <section class="section panel">
+    <div class="section-heading">
+      <div><p class="eyebrow">YOUR PERSONAL STUDY COACH</p><h2>What should you do next?</h2></div>
+      <span class="tag">LOCAL ANALYSIS</span>
+    </div>
+    <p class="muted small">
+      Recommendations use your own saved study records and goals.
+      Your information stays in this browser.
+    </p>
+    <div id="coach" class="coach-output">
+      Add some study sessions to receive personalised suggestions.
+    </div>
+    <button class="button secondary" id="refreshCoach">Refresh suggestions ↻</button>
+    <p class="muted small">This is a local rule-based study coach, not a live generative AI service.</p>
+  </section>
 
-      <section class="manual-section panel" id="manualPanel" hidden>
-        <div class="panel-heading"><div><p class="eyebrow">MANUAL ENTRY</p><h3 id="manualTitle">Add a past session</h3></div><button class="icon-button" id="closeManualBtn" type="button" aria-label="Close form">×</button></div>
-        <p class="form-explainer">Use this for study sessions that happened before you opened StudySprint. These entries are labelled manual so they aren't confused with timer-recorded sprints.</p>
-        <form id="manualForm" class="manual-form">
-          <input type="hidden" id="editId">
-          <div class="field"><label for="manualDate">DATE</label><input type="date" id="manualDate" required></div>
-          <div class="field"><label for="manualSubject">SUBJECT</label><select id="manualSubject" required><option value="">Choose subject</option><option>Maths</option><option>Science</option><option>English</option><option>Social Science</option><option>Hindi</option><option>Data Science</option><option>Other</option></select></div>
-          <div class="field"><label for="manualMinutes">MINUTES STUDIED</label><input type="number" id="manualMinutes" min="1" max="1440" step="1" placeholder="e.g. 40" required></div>
-          <div class="field"><label for="manualConfidence">CONFIDENCE AFTER STUDY</label><select id="manualConfidence" required><option value="">Choose rating</option><option value="1">1 · Need lots of help</option><option value="2">2 · A little unsure</option><option value="3">3 · Getting there</option><option value="4">4 · Mostly confident</option><option value="5">5 · Can explain it</option></select></div>
-          <div class="form-actions"><button class="button button-primary" type="submit" id="saveManualBtn">Save session</button><button class="button button-quiet" type="button" id="cancelManualBtn">Cancel</button></div>
+  <section id="history" class="section">
+    <div class="section-heading">
+      <div><p class="eyebrow">04 / YOUR RECORD</p><h2>Study history</h2></div>
+      <button class="button primary" id="addEntry">+ Add session</button>
+    </div>
+    <div class="panel">
+      <div class="filters">
+        <label>SUBJECT<select id="filterSubject"><option value="">All subjects</option></select></label>
+        <label>FROM<input type="date" id="filterFrom"></label>
+        <label>TO<input type="date" id="filterTo"></label>
+        <label>SEARCH<input type="search" id="search" placeholder="Search topics..."></label>
+        <button class="button secondary" id="clearFilters">Clear</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <section class="section" id="tools">
+    <p class="eyebrow">05 / MAKE IT YOURS</p>
+    <h2>Your study toolkit</h2>
+    <div class="tools-grid">
+      <article class="panel">
+        <h3>Exam countdown</h3>
+        <form id="examForm">
+          <label>EXAM NAME<input id="examName" required maxlength="60" placeholder="Mathematics final"></label>
+          <label>EXAM DATE<input id="examDate" type="date" required></label>
+          <button class="button primary">Add exam</button>
         </form>
-      </section>
-    </main>
-    <footer><span>STUDYSPRINT © 2026</span><span>Built for progress, not perfection. <b>↗</b></span></footer>
-  </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <dialog id="finishDialog" class="finish-dialog"><form method="dialog" id="finishForm"><p class="eyebrow">SPRINT COMPLETE</p><h2>You showed up. That's the win.</h2><p class="dialog-copy" id="finishSummary">Your session is ready to save.</p><label for="finishConfidence">How confident do you feel about this topic now?</label><select id="finishConfidence" required><option value="1">1 · Need lots of help</option><option value="2">2 · A little unsure</option><option value="3" selected>3 · Getting there</option><option value="4">4 · Mostly confident</option><option value="5">5 · Can explain it</option></select><div class="dialog-actions"><button class="button button-primary" id="saveFinishedBtn" value="save">Save sprint</button></div></form></dialog>
-  <dialog id="aboutDialog" class="finish-dialog"><form method="dialog"><p class="eyebrow">A NOTE ON HONEST DATA</p><h2>Useful data, no fake precision.</h2><p class="dialog-copy">StudySprint records time while a sprint is running. It cannot verify what happens on your screen or prove that you were focused. Interruptions are self-reported, and past sessions can be added manually. We label both clearly so your dashboard stays transparent.</p><div class="dialog-actions"><button class="button button-primary" value="close">Got it</button></div></form></dialog>
+        <div id="examList"></div>
+      </article>
+      <article class="panel">
+        <h3>Custom subjects</h3>
+        <form id="subjectForm">
+          <label>SUBJECT NAME<input id="newSubject" required maxlength="32" placeholder="e.g. Robotics"></label>
+          <label>TOPICS, SEPARATED BY COMMAS
+            <input id="newTopics" maxlength="180" placeholder="CAD, Sensors, Programming">
+          </label>
+          <button class="button primary">Add subject</button>
+        </form>
+        <div id="customSubjects"></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section panel" id="entryPanel" hidden>
+    <div class="section-heading">
+      <h2 id="entryHeading">Add study session</h2>
+      <button class="text-button" id="closeEntry">Close ×</button>
+    </div>
+    <form id="entryForm" class="form-grid">
+      <input type="hidden" id="entryId">
+      <label>DATE<input type="date" id="entryDate" required></label>
+      <label>SUBJECT<select id="entrySubject" required></select></label>
+      <label>TOPIC<input id="entryTopic" maxlength="60" placeholder="e.g. Algebra"></label>
+      <label>MINUTES STUDIED<input type="number" id="entryMinutes" min="1" max="1440" required></label>
+      <label>CONFIDENCE AFTER STUDY
+        <select id="entryConfidence" required>
+          <option value="">Choose 1–5</option>
+          <option value="1">1 — Need lots of help</option>
+          <option value="2">2 — A little unsure</option>
+          <option value="3">3 — Getting there</option>
+          <option value="4">4 — Mostly confident</option>
+          <option value="5">5 — Can explain it</option>
+        </select>
+      </label>
+      <div class="form-buttons">
+        <button class="button primary">Save session</button>
+        <button type="button" class="button secondary" id="cancelEntry">Cancel</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <span>STUDYSPRINT © 2026</span>
+  <span>Progress, not perfection. ↗</span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
